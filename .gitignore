@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.netlify/
+coverage/
+.DS_Store
+
+work/
+
+# Backups contain private business/authentication data.
+backups/
+*.dump
+*.backup

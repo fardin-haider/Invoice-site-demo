@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+@custom-variant dark (&:is(.dark *));
+:root {
+  --background: #f7f8f5;
+  --foreground: #23342e;
+  --card: #ffffff;
+  --muted: #f0f3ee;
+  --muted-foreground: #647068;
+  --border: #e4e9e2;
+  --input: #dce3da;
+  --primary: #2e6852;
+  --primary-foreground: #ffffff;
+  --ring: #52876b;
+  --destructive: #b33636;
+  --sidebar: #173d32;
+  --sidebar-foreground: #f3f7f1;
+}
+.dark {
+  --background: #111c18;
+  --foreground: #e4ebe4;
+  --card: #192720;
+  --muted: #23352b;
+  --muted-foreground: #9aaa9f;
+  --border: #2c4034;
+  --input: #3a5041;
+  --primary: #a6d2af;
+  --primary-foreground: #173323;
+  --ring: #a6d2af;
+  --destructive: #fb9393;
+  --sidebar: #102c22;
+  --sidebar-foreground: #edf5eb;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --font-sans: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+}
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply m-0 bg-background font-sans text-foreground antialiased;
+  }
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:focus-visible,
+  a:focus-visible {
+    @apply outline-2 outline-offset-4 outline-ring;
+  }
+  ::selection {
+    background: #cfe1ab;
+    color: #173d32;
+  }
+}
+@layer components {
+  .field-label {
+    @apply mb-2 block text-xs font-medium;
+  }
+  .field-error {
+    @apply mt-2 text-xs leading-5 text-destructive;
+  }
+  .nav-link {
+    @apply flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-sidebar-foreground/65 transition-colors hover:bg-white/5 hover:text-sidebar-foreground;
+  }
+  .nav-active {
+    @apply bg-white/10 text-sidebar-foreground;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@font-face {
+  font-family: 'Noto Bengali';
+  src: url('/fonts/NotoSansBengali-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Noto Bengali';
+  src: url('/fonts/NotoSansBengali-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+body {
+  font-family: 'Segoe UI', 'Noto Bengali', sans-serif;
+}
