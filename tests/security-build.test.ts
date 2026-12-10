@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { publicBuildConfig, browserSupabaseOnly } from '../build/browser-security'
+import { publicBuildConfig, publicDemoConfig, browserSupabaseOnly } from '../build/browser-security'
 import { bundleFindings, secretKinds, serverVariableNames } from '../scripts/security-scan.mjs'
 
 it('rejects both secret formats and server variable names, including newly introduced names', async () => {
@@ -24,6 +24,26 @@ it('build config accepts only public credentials and never prints rejected value
   }
   expect(() => publicBuildConfig({VITE_SUPABASE_URL:url,VITE_SUPABASE_ANON_KEY:'sb_secret_fixture'})).toThrow()
   expect(() => publicBuildConfig({VITE_SUPABASE_URL:'https://user:pass@test.supabase.co',VITE_SUPABASE_ANON_KEY:'sb_publishable_fixture'})).toThrow()
+})
+it('embeds demo credentials only when demo mode is explicitly enabled', () => {
+  const values = {
+    VITE_DEMO_MODE: 'true',
+    VITE_DEMO_EMAIL: 'tester@example.invalid',
+    VITE_DEMO_PASSWORD: ' demo password ',
+  }
+  expect(publicDemoConfig(values)).toEqual({
+    enabled: true,
+    email: 'tester@example.invalid',
+    password: ' demo password ',
+  })
+  expect(publicDemoConfig({ ...values, VITE_DEMO_MODE: 'false' })).toEqual({
+    enabled: false,
+    email: '',
+    password: '',
+  })
+  expect(() =>
+    publicDemoConfig({ VITE_DEMO_MODE: 'true', VITE_DEMO_EMAIL: '', VITE_DEMO_PASSWORD: '' }),
+  ).toThrow(/demo email and password/)
 })
 it('browser SDK adapter removes server-key recognition and fails on unexpected SDK changes', () => {
   const transform = browserSupabaseOnly().transform as Function

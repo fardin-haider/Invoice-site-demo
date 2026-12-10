@@ -12,6 +12,16 @@ export function publicBuildConfig(env: Record<string, string>) {
   return { url, key }
 }
 
+export function publicDemoConfig(env: Record<string, string>) {
+  if (env.VITE_DEMO_MODE !== 'true')
+    return { enabled: false, email: '', password: '' }
+  const email = env.VITE_DEMO_EMAIL?.trim() ?? ''
+  const password = env.VITE_DEMO_PASSWORD ?? ''
+  if (!email || !password)
+    throw new Error('Configure demo email and password when demo mode is enabled.')
+  return { enabled: true, email, password }
+}
+
 export function browserSupabaseOnly(): Plugin {
   return {
     name: 'supabase-public-keys-only',

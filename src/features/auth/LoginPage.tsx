@@ -12,10 +12,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ThemeToggle } from '@/components/ThemeToggle'
 export function LoginPage() {
-  const { session, loading } = useAuth()
+  const { session, loading, signInDemo, demoSessionEnded } = useAuth()
   const location = useLocation()
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
+  const [demoSubmitting, setDemoSubmitting] = useState(false)
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) })
   const from = location.state?.from
   const destination = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') && from !== '/login' ? from : '/settings'
@@ -23,10 +24,25 @@ export function LoginPage() {
   const submit = handleSubmit(async values => {
     setError('')
     try {
+      if (env.demoMode && values.email.toLowerCase() === env.demoEmail.toLowerCase()) {
+        await signInDemo(values.email, values.password)
+        return
+      }
       const { error } = await getSupabase().auth.signInWithPassword(values)
       if (error) setError(error.message)
     } catch { setError('Unable to connect. Check your connection and try again.') }
   })
+  async function tryDemo() {
+    setError('')
+    setDemoSubmitting(true)
+    try {
+      await signInDemo(env.demoEmail, env.demoPassword)
+    } catch {
+      setError('Could not start the demo. Please try again in a moment.')
+    } finally {
+      setDemoSubmitting(false)
+    }
+  }
   return <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
     <aside className="relative hidden overflow-hidden bg-sidebar px-14 py-12 text-sidebar-foreground lg:flex lg:flex-col xl:px-20">
       <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl bg-white/10"><FileText className="size-6" /></span><span className="text-2xl font-semibold tracking-tight">{APP_NAME}</span></div>
@@ -37,12 +53,20 @@ export function LoginPage() {
     </aside>
     <main className="relative flex flex-col px-6 py-8 sm:px-12"><div className="flex items-center justify-between lg:justify-end"><span className="flex items-center gap-2 text-xl font-semibold lg:hidden"><FileText className="text-primary" /> {APP_NAME}</span><ThemeToggle /></div><div className="mx-auto my-auto w-full max-w-sm py-16"><span className="mb-7 grid size-12 place-items-center rounded-2xl border border-border bg-card text-primary"><LockKeyhole className="size-5" /></span><h2 className="font-display text-4xl">Welcome back.</h2><p className="mt-3 mb-8 text-sm leading-6 text-muted-foreground">Sign in to your private business workspace.</p>
       {!env.configured && <div className="mb-6 rounded-lg border border-amber-400/40 bg-amber-100/40 p-4 text-sm text-foreground" role="alert"><strong>One-time setup needed</strong><p className="mt-1">Add your Supabase URL and anon key to the environment variables, then restart or rebuild. See the README for exact steps.</p></div>}
+      {demoSessionEnded && <div className="mb-6 rounded-lg border border-amber-400/40 bg-amber-100/40 p-4 text-sm text-foreground" role="status"><strong>Demo session ended</strong><p className="mt-1">Demo access lasts 20 minutes. Start a new session to continue.</p></div>}
       <form onSubmit={submit} className="space-y-5" noValidate>
         <div><label className="field-label" htmlFor="email">Email address</label><Input id="email" type="email" autoComplete="username" placeholder="you@yourbusiness.com" {...register('email')} aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-error' : undefined} />{errors.email && <p id="email-error" className="field-error">{errors.email.message}</p>}</div>
         <div><label className="field-label" htmlFor="password">Password</label><div className="relative"><Input id="password" type={visible ? 'text' : 'password'} autoComplete="current-password" className="pr-12" {...register('password')} aria-invalid={!!errors.password} aria-describedby={errors.password ? 'password-error' : undefined} /><button type="button" className="absolute top-0 right-0 grid size-11 place-items-center rounded-lg text-muted-foreground" onClick={() => setVisible(!visible)} aria-label={visible ? 'Hide password' : 'Show password'}>{visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</button></div>{errors.password && <p id="password-error" className="field-error">{errors.password.message}</p>}</div>
         {error && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         <Button className="h-12 w-full" disabled={!env.configured || isSubmitting || loading}>{isSubmitting ? <LoaderCircle className="animate-spin" /> : null}{isSubmitting ? 'Signing in…' : 'Sign in'}{!isSubmitting && <ArrowRight />}</Button>
-      </form><p className="mt-6 text-center text-xs leading-5 text-muted-foreground">This workspace is invite-only.<br />Use the owner account created in Supabase.</p>
+      </form>
+      {env.demoMode && <div className="mt-5">
+        <Button type="button" variant="outline" className="h-12 w-full" disabled={!env.configured || !env.demoEmail || !env.demoPassword || demoSubmitting || loading} onClick={tryDemo}>
+          {demoSubmitting ? <LoaderCircle className="animate-spin" /> : null}
+          {demoSessionEnded ? 'Start demo again' : 'Try the demo'}
+        </Button>
+      </div>}
+      <p className="mt-6 text-center text-xs leading-5 text-muted-foreground">This workspace is invite-only.<br />Use the owner account created in Supabase.</p>
     </div><p className="text-center text-xs text-muted-foreground">A fresh start for your business day.</p></main>
   </div>
 }

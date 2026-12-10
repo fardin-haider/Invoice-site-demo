@@ -19,6 +19,8 @@ use synthetic data only.
 - Never commit `.env` files or service-role/secret keys. Browser builds may use
   only the Supabase URL and publishable/anon key; server-only keys belong in
   the hosting provider's Functions environment.
+- Demo sign-in credentials are intentionally public browser configuration:
+  use only a dedicated, low-privilege demo account containing synthetic data.
 
 ## Local setup
 
@@ -29,11 +31,15 @@ project.
    order. These migrations create the app schema, access policies, and server
    functions; they do not provision demo records or users.
 2. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_ANON_KEY` to the demo project's public settings. Keep the
-   service-role key out of `.env` and all browser variables.
+   `VITE_SUPABASE_ANON_KEY` to the demo project's public settings. To enable
+   guest access, set `VITE_DEMO_MODE=true` and provide `VITE_DEMO_EMAIL` and
+   `VITE_DEMO_PASSWORD` for the dedicated demo account. These values are
+   included in the browser build; they are not suitable for real or privileged
+   accounts.
 3. Install dependencies with `npm ci`, then run `npm run dev`.
-4. Create a test user in Supabase Auth and sign in. Use synthetic business,
-   client, invoice, and payment details only.
+4. Create a test user in Supabase Auth. Sign in normally, or use **Try the
+   demo** when demo mode is enabled. Demo sessions are signed out after 20
+   minutes; visitors can start another session from the login page.
 
 ## Seeding and scheduled reset
 
@@ -67,6 +73,13 @@ migrations to be installed first.
 The app also requires the server-only `SUPABASE_URL` and
 `SUPABASE_SERVICE_ROLE_KEY` variables for its Netlify Functions. Configure those
 only in the isolated demo site's Functions environment.
+
+For a deployed site, configure `VITE_DEMO_MODE`, `VITE_DEMO_EMAIL`, and
+`VITE_DEMO_PASSWORD` in the site's build environment. Vite embeds all three in
+the public JavaScript bundle at build time. Enable demo mode only for the
+isolated demo project and account; keep sign-ups disabled and use synthetic
+records only. The client enforces the 20-minute sign-out timer; it is not a
+server-side session revocation guarantee.
 
 ## Deployment
 
