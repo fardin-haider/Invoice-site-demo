@@ -13,6 +13,8 @@
     "test": "vitest run && node tests/database.test.mjs && node tests/phase2-database.test.mjs && node tests/phase3-database.test.mjs && node tests/phase4a-database.test.mjs && node tests/security-database.test.mjs",
     "test:concurrency": "node tests/concurrency.mjs && node tests/phase2-concurrency.mjs && node tests/phase3-concurrency.mjs && node tests/phase4a-concurrency.mjs",
     "test:unit": "vitest run",
+    "demo:seed": "node scripts/seed-demo.mjs",
+    "demo:reset": "node scripts/reset-demo.mjs",
     "security:history": "node scripts/security-scan.mjs --history",
     "security:bundle": "node scripts/security-scan.mjs dist",
     "test:csp": "node tests/browser/csp-smoke.mjs"
