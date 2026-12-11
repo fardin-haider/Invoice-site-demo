@@ -45,9 +45,10 @@ function AuthProbe() {
   const auth = useAuth()
   return (
     <>
-      <button onClick={() => void auth.signInDemo('demo@example.invalid', 'configured-password')}>Start</button>
-      <p>{auth.demoSessionEnded ? 'Demo session ended' : 'Session active'}</p>
+      <button onClick={() => void auth.signInGuest('demo@example.invalid', 'configured-password')}>Start</button>
+      <p>{auth.guestSessionEnded ? 'Session ended' : 'Session active'}</p>
       <p>{auth.session ? 'Signed in' : 'Signed out'}</p>
+      <p>{auth.isGuestSession ? `Guest session · ${auth.guestSecondsRemaining}` : 'Not a guest'}</p>
     </>
   )
 }
@@ -56,7 +57,7 @@ let queryClient: QueryClient
 
 beforeEach(() => {
   const values = new Map<string, string>()
-  Object.defineProperty(globalThis, 'localStorage', {
+  Object.defineProperty(globalThis, 'sessionStorage', {
     configurable: true,
     value: {
       getItem: (key: string) => values.get(key) ?? null,
@@ -109,19 +110,28 @@ it('signs out the demo session at 20 minutes and exposes the ended state', async
   })
 
   expect(screen.getByText('Signed in')).toBeTruthy()
-  expect(globalThis.localStorage.getItem('invoice-demo-session-expires-at')).toBe(
+  expect(globalThis.sessionStorage.getItem('invoice-guest-session-expires-at')).toBe(
     String(Date.now() + 20 * 60 * 1000),
   )
+  expect(screen.getByText('Guest session · 1200')).toBeTruthy()
+  expect(vi.getTimerCount()).toBeGreaterThan(0)
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(20 * 60 * 1000 - 1)
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.getByText('Guest session · 1199')).toBeTruthy()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(20 * 60 * 1000 - 2000)
   })
   expect(sessionMocks.signOut).not.toHaveBeenCalled()
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(1)
+    await vi.advanceTimersByTimeAsync(1000)
   })
 
   expect(sessionMocks.signOut).toHaveBeenCalledWith({ scope: 'local' })
-  expect(screen.getByText('Demo session ended')).toBeTruthy()
+  expect(screen.getByText('Session ended')).toBeTruthy()
   expect(screen.getByText('Signed out')).toBeTruthy()
-  expect(globalThis.localStorage.getItem('invoice-demo-session-expires-at')).toBeNull()
+  expect(screen.getByText('Not a guest')).toBeTruthy()
+  expect(globalThis.sessionStorage.getItem('invoice-guest-session-expires-at')).toBe(
+    String(Date.now()),
+  )
 })

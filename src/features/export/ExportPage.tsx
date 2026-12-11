@@ -23,7 +23,7 @@ export function ExportPage() {
       const all = await loadExport(owner, from, to)
       const selected = everything ? all : all.filter(d => d.name === dataset)
       const blob = format === 'csv' ? new Blob([csvText(selected[0])], { type: 'text/csv;charset=utf-8' }) : await xlsxBlob(selected)
-      downloadBlob(blob, `invoice-demo-${everything ? 'everything' : dataset.toLowerCase()}-${todayDhaka()}.${format}`)
+      downloadBlob(blob, `invoice-site-${everything ? 'everything' : dataset.toLowerCase()}-${todayDhaka()}.${format}`)
       setNotice(`Downloaded ${selected.reduce((sum, d) => sum + d.rows.length, 0)} rows across ${selected.length} dataset(s).`)
     } catch (e) { setError(e) } finally { setBusy(false) }
   }

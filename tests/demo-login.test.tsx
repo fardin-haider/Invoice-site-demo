@@ -14,8 +14,9 @@ const demoLoginMocks = vi.hoisted(() => ({
   auth: {
     session: null,
     loading: false,
-    signInDemo: vi.fn(),
-    demoSessionEnded: false,
+    signInGuest: vi.fn(),
+    clearGuestSession: vi.fn(),
+    guestSessionEnded: false,
   },
   signInPassword: vi.fn(),
 }))
@@ -36,8 +37,9 @@ beforeEach(() => {
   demoLoginMocks.env.demoMode = false
   demoLoginMocks.auth.session = null
   demoLoginMocks.auth.loading = false
-  demoLoginMocks.auth.demoSessionEnded = false
-  demoLoginMocks.auth.signInDemo.mockReset().mockResolvedValue(undefined)
+  demoLoginMocks.auth.guestSessionEnded = false
+  demoLoginMocks.auth.signInGuest.mockReset().mockResolvedValue(undefined)
+  demoLoginMocks.auth.clearGuestSession.mockReset()
   demoLoginMocks.signInPassword.mockReset().mockResolvedValue({ error: null })
 })
 
@@ -53,18 +55,18 @@ function renderLogin() {
 
 it('does not render a demo entry point when demo mode is off', () => {
   renderLogin()
-  expect(screen.queryByRole('button', { name: 'Try the demo' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Continue as guest' })).toBeNull()
 })
 
 it('uses the configured demo credentials and offers a restart after expiry', async () => {
   demoLoginMocks.env.demoMode = true
-  demoLoginMocks.auth.demoSessionEnded = true
+  demoLoginMocks.auth.guestSessionEnded = true
   renderLogin()
 
-  expect(screen.getByText('Demo session ended')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Start demo again' }))
+  expect(screen.getByText('Session ended')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Start again' }))
   await waitFor(() =>
-    expect(demoLoginMocks.auth.signInDemo).toHaveBeenCalledWith(
+    expect(demoLoginMocks.auth.signInGuest).toHaveBeenCalledWith(
       'demo@example.invalid',
       'from-build-environment',
     ),
@@ -82,7 +84,7 @@ it('routes manual sign-in through the timed flow for the configured demo account
   })
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
   await waitFor(() =>
-    expect(demoLoginMocks.auth.signInDemo).toHaveBeenCalledWith(
+    expect(demoLoginMocks.auth.signInGuest).toHaveBeenCalledWith(
       'DEMO@example.invalid',
       'typed-demo-password',
     ),

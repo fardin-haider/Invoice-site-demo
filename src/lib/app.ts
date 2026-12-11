@@ -1,1 +1,1 @@
-export const APP_NAME = 'Invoice Demo'
+export const APP_NAME = 'Invoice Site'
