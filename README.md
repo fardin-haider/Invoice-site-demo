@@ -1,6 +1,6 @@
-# Invoice Demo
+# Invoice Site
 
-This is a public, history-free demo copy of Invoice-site. It is separate from
+This is a public, history-free sample copy of Invoice-site. It is separate from
 the private production repository and contains no production database, account,
 environment file, or credentials. The app handles sensitive financial records:
 use synthetic data only.
@@ -15,7 +15,8 @@ use synthetic data only.
   project, and reset its sample data regularly.
 - The scheduled GitHub Actions workflow resets the dedicated demo owner's app
   records and uploaded logos/receipts daily at 03:17 UTC. It preserves the
-  Supabase Auth user. The banner warns visitors that demo data is temporary.
+  Supabase Auth user. The small footer note tells visitors sample data resets
+  nightly.
 - Never commit `.env` files or service-role/secret keys. Browser builds may use
   only the Supabase URL and publishable/anon key; server-only keys belong in
   the hosting provider's Functions environment.
@@ -37,14 +38,17 @@ project.
    included in the browser build; they are not suitable for real or privileged
    accounts.
 3. Install dependencies with `npm ci`, then run `npm run dev`.
-4. Create a test user in Supabase Auth. Sign in normally, or use **Try the
-   demo** when demo mode is enabled. Demo sessions are signed out after 20
-   minutes; visitors can start another session from the login page.
+4. Create a test user in Supabase Auth. Sign in normally, or choose **Continue
+   as guest** when guest mode is enabled. Guest sessions are signed out after
+   20 minutes; visitors can restart from the session-ended screen.
+
+The app is branded **Invoice Site**. Its only sample-data reminder is the small
+footer note “Sample data, resets nightly.”
 
 ## Seeding and scheduled reset
 
-The seed and reset scripts replace **all app records and uploaded files for the
-configured demo owner** with synthetic sample clients, products, issued
+The Node.js seed and reset commands replace **all app records and uploaded files
+for the configured demo owner** with synthetic sample clients, products, issued
 invoices, payments, and expenses. They preserve the Auth user. Use a dedicated
 test account only; never point them at production or an account containing
 anything you need to keep.
@@ -69,6 +73,24 @@ dedicated demo project: `DEMO_SUPABASE_URL`, `DEMO_SUPABASE_ANON_KEY`,
 `DEMO_OWNER_EMAIL`, and `DEMO_OWNER_PASSWORD`. The workflow runs daily at
 03:17 UTC and can also be started manually. It requires the demo schema
 migrations to be installed first.
+
+### SQL sample data
+
+The Supabase Auth user used for sample records must have app metadata
+`demo_data_owner: true`. Running `npm run demo:seed` with the environment above
+sets this marker on the configured owner. Do not mark more than one user.
+
+Run `supabase/seed.sql` once in the demo project's SQL Editor. It installs a
+private, non-API seed routine and inserts six months of synthetic clients,
+products, invoices, payments/refund history, and expenses. Sample invoices
+include paid, partial, overdue, and fully refunded payment cases.
+`supabase/reset.sql` clears
+and reseeds the same owner's application rows and invoice counter; run it
+after `seed.sql` has installed the routine. Both scripts resolve the unique
+marked Auth user's ID themselves and fail unless it matches the transaction's
+authenticated-user setting. They never delete Auth users. Uploaded Storage
+objects are retained by the SQL scripts; use `npm run demo:reset` to also clear
+the owner's uploaded files.
 
 The app also requires the server-only `SUPABASE_URL` and
 `SUPABASE_SERVICE_ROLE_KEY` variables for its Netlify Functions. Configure those

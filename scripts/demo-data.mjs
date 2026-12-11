@@ -8,28 +8,28 @@ const demoClients = [
     name: 'Jordan Sample',
     email: 'jordan@example.invalid',
     phone: '',
-    address: '12 Demo Street, Dhaka',
-    notes: 'Fictional demo customer.',
+    address: '12 Sample Street, Dhaka',
+    notes: 'Fictional sample customer.',
   },
   {
     name: 'Taylor Example',
     email: 'taylor@example.invalid',
     phone: '',
     address: '34 Sample Road, Chattogram',
-    notes: 'Fictional demo customer.',
+    notes: 'Fictional sample customer.',
   },
   {
     name: 'Morgan Test',
     email: 'morgan@example.invalid',
     phone: '',
     address: '56 Example Lane, Sylhet',
-    notes: 'Fictional demo customer.',
+    notes: 'Fictional sample customer.',
   },
 ]
 const demoProducts = [
   {
     name: 'Sample notebook bundle',
-    sku: 'DEMO-NOTEBOOK',
+    sku: 'SAMPLE-NOTEBOOK',
     description: 'A fictional sample product.',
     unit: 'bundle',
     unit_price_minor: 80000,
@@ -38,7 +38,7 @@ const demoProducts = [
   },
   {
     name: 'Example desk lamp',
-    sku: 'DEMO-LAMP',
+    sku: 'SAMPLE-LAMP',
     description: 'A fictional sample product.',
     unit: 'piece',
     unit_price_minor: 120000,
@@ -46,8 +46,8 @@ const demoProducts = [
     tax_rate_id: null,
   },
   {
-    name: 'Demo stationery set',
-    sku: 'DEMO-STATIONERY',
+    name: 'Sample stationery set',
+    sku: 'SAMPLE-STATIONERY',
     description: 'A fictional sample product.',
     unit: 'set',
     unit_price_minor: 65000,
@@ -59,7 +59,7 @@ const demoExpenses = [
   {
     description: 'Sample office supplies',
     category: 'Office supplies',
-    vendor_name: 'Demo Stationers',
+    vendor_name: 'Sample Stationers',
     amount_minor: 12500,
     method: 'cash',
   },
@@ -71,7 +71,7 @@ const demoExpenses = [
     method: 'bank',
   },
   {
-    description: 'Demo workspace expense',
+    description: 'Sample workspace expense',
     category: 'Workspace',
     vendor_name: 'Example Workspace',
     amount_minor: 25000,
@@ -263,7 +263,7 @@ async function insertInvoice(admin, ownerId, clientId, product, values) {
         design_key: values.designKey,
         issue_date: values.issueDate,
         due_date: values.dueDate,
-        notes: 'Synthetic data for the public demo only.',
+        notes: 'Synthetic sample invoice.',
         terms: 'Sample terms. No payment is due.',
       },
       p_items: [item],
@@ -276,16 +276,16 @@ async function insertInvoice(admin, ownerId, clientId, product, values) {
 async function seedOwnerData(admin, owner, userClient) {
   const settings = {
     owner_id: owner.id,
-    business_name: 'Invoice Demo Shop',
+    business_name: 'Sample Goods Co.',
     address: '100 Example Road, Dhaka',
     email: 'shop@example.invalid',
     phone: '',
     website: '',
-    tax_id: 'DEMO-0001',
+    tax_id: 'SAMPLE-0001',
     default_currency: 'BDT',
     default_payment_terms_days: 30,
     payment_instructions: 'Sample payment instructions only.',
-    default_notes: 'Synthetic demo invoice.',
+    default_notes: 'Synthetic sample invoice.',
     default_terms: 'Sample terms. No payment is due.',
   }
   check(await userClient.from('settings').insert(settings), 'create demo settings')
@@ -381,9 +381,18 @@ export async function resetAndSeedDemo(env = process.env) {
     throw new Error('Could not authenticate the configured demo owner.')
   if (authData.user.id !== config.ownerId)
     throw new Error('The configured credentials do not match DEMO_OWNER_ID.')
-  check(
+  const ownerResult = check(
     await admin.auth.admin.getUserById(config.ownerId),
     'verify demo owner',
+  )
+  check(
+    await admin.auth.admin.updateUserById(config.ownerId, {
+      app_metadata: {
+        ...ownerResult.user.app_metadata,
+        demo_data_owner: true,
+      },
+    }),
+    'mark demo owner for SQL seed',
   )
 
   await clearOwnerData(admin, config.ownerId)

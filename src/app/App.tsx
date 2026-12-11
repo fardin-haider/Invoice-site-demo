@@ -1,5 +1,5 @@
 import { RouterProvider } from 'react-router-dom'
-import { DemoBanner } from '@/components/DemoBanner'
+import { SampleDataFooter } from '@/components/SampleDataFooter'
 import { Providers } from './providers'
 import { router } from './router'
-export function App() { return <><DemoBanner /><Providers><RouterProvider router={router} /></Providers></> }
+export function App() { return <><Providers><RouterProvider router={router} /></Providers><SampleDataFooter /></> }

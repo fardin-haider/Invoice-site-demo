@@ -8,49 +8,72 @@ import {
 import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { getSupabase, supabase } from '@/lib/supabase'
-const DEMO_EXPIRY_KEY = 'invoice-demo-session-expires-at'
-const DEMO_SESSION_MS = 20 * 60 * 1000
+const GUEST_EXPIRY_KEY = 'invoice-guest-session-expires-at'
+const GUEST_SESSION_MS = 20 * 60 * 1000
 
-function storedDemoExpiry() {
+function storedGuestExpiry() {
   try {
-    const value = Number(localStorage.getItem(DEMO_EXPIRY_KEY))
+    const stored = sessionStorage.getItem(GUEST_EXPIRY_KEY)
+    if (stored === null) return null
+    const value = Number(stored)
     return Number.isSafeInteger(value) && value > 0 ? value : null
   } catch {
     return null
   }
 }
 
-function clearStoredDemoExpiry() {
+function storeGuestExpiry(value: number) {
+  sessionStorage.setItem(GUEST_EXPIRY_KEY, String(value))
+}
+
+function clearStoredGuestExpiry() {
   try {
-    localStorage.removeItem(DEMO_EXPIRY_KEY)
+    sessionStorage.removeItem(GUEST_EXPIRY_KEY)
   } catch {
-    // The local session has still been signed out.
+    // The session has still been signed out.
   }
+}
+
+function secondsRemaining(expiresAt: number | null) {
+  return expiresAt === null
+    ? 0
+    : Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
 }
 
 const AuthContext = createContext<{
   session: Session | null
   loading: boolean
   signOut: () => Promise<void>
-  signInDemo: (email: string, password: string) => Promise<void>
-  demoSessionEnded: boolean
-  demoSessionError: string
+  signInGuest: (email: string, password: string) => Promise<void>
+  clearGuestSession: () => void
+  isGuestSession: boolean
+  guestSessionEnded: boolean
+  guestSessionError: string
+  guestSecondsRemaining: number
 }>({
   session: null,
   loading: true,
   signOut: async () => {},
-  signInDemo: async () => {},
-  demoSessionEnded: false,
-  demoSessionError: '',
+  signInGuest: async () => {},
+  clearGuestSession: () => {},
+  isGuestSession: false,
+  guestSessionEnded: false,
+  guestSessionError: '',
+  guestSecondsRemaining: 0,
 })
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
-  const [demoExpiresAt, setDemoExpiresAt] = useState<number | null>(() =>
-    storedDemoExpiry(),
+  const [guestExpiresAt, setGuestExpiresAt] = useState<number | null>(() =>
+    storedGuestExpiry(),
   )
-  const [demoSessionEnded, setDemoSessionEnded] = useState(false)
-  const [demoSessionError, setDemoSessionError] = useState('')
+  const [guestSecondsRemaining, setGuestSecondsRemaining] = useState(() =>
+    secondsRemaining(storedGuestExpiry()),
+  )
+  const [guestSessionEnded, setGuestSessionEnded] = useState(
+    () => guestExpiresAt !== null && guestExpiresAt <= Date.now(),
+  )
+  const [guestSessionError, setGuestSessionError] = useState('')
   const queryClient = useQueryClient()
   useEffect(() => {
     if (!supabase) {
@@ -66,6 +89,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (active) {
         setSession(next)
         setLoading(false)
+        if (!next && _event === 'SIGNED_OUT') {
+          const expiresAt = storedGuestExpiry()
+          if (expiresAt !== null && expiresAt <= Date.now()) {
+            setGuestSessionEnded(true)
+            setGuestSecondsRemaining(0)
+          }
+        }
         if (!next && _event === 'SIGNED_OUT')
           queryClient.removeQueries({
             predicate: (query) => query.queryKey[0] !== 'public-invoice',
@@ -90,78 +120,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   useEffect(() => {
-    if (!session || demoExpiresAt === null) return
+    if (!session || guestExpiresAt === null) return
     let active = true
     let timeout: ReturnType<typeof setTimeout>
+    const interval = setInterval(
+      () => setGuestSecondsRemaining(secondsRemaining(guestExpiresAt)),
+      1000,
+    )
 
-    async function expireDemoSession() {
-      const remaining = demoExpiresAt! - Date.now()
-      if (remaining > 0) {
-        timeout = setTimeout(() => void expireDemoSession(), remaining)
-        return
-      }
+    async function expireGuestSession() {
       try {
         const { error } = await getSupabase().auth.signOut({ scope: 'local' })
         if (error) throw error
-        clearStoredDemoExpiry()
         if (!active) return
         queryClient.clear()
-        setDemoExpiresAt(null)
-        setDemoSessionEnded(true)
-        setDemoSessionError('')
-        setSession(null)
+        setGuestSecondsRemaining(0)
+        setGuestSessionEnded(true)
+        setGuestSessionError('')
       } catch {
         if (!active) return
-        setDemoSessionError(
-          'The demo session could not end automatically. Please sign out.',
+        setGuestSessionError(
+          'The guest session could not end automatically. Please sign out.',
         )
-        timeout = setTimeout(() => void expireDemoSession(), 30_000)
+        timeout = setTimeout(() => void expireGuestSession(), 30_000)
       }
     }
 
     timeout = setTimeout(
-      () => void expireDemoSession(),
-      Math.max(0, demoExpiresAt - Date.now()),
+      () => void expireGuestSession(),
+      Math.max(0, guestExpiresAt - Date.now()),
     )
     return () => {
       active = false
       clearTimeout(timeout)
+      clearInterval(interval)
     }
-  }, [demoExpiresAt, queryClient, session])
+  }, [guestExpiresAt, queryClient, session])
 
-  async function signInDemo(email: string, password: string) {
-    setDemoSessionError('')
-    setDemoSessionEnded(false)
-    const { error } = await getSupabase().auth.signInWithPassword({
-      email,
-      password,
-    })
-    if (error) throw error
-    const expiresAt = Date.now() + DEMO_SESSION_MS
+  async function signInGuest(email: string, password: string) {
+    const expiresAt = Date.now() + GUEST_SESSION_MS
     try {
-      localStorage.setItem(DEMO_EXPIRY_KEY, String(expiresAt))
+      storeGuestExpiry(expiresAt)
     } catch {
-      const { error: signOutError } = await getSupabase().auth.signOut({
-        scope: 'local',
-      })
-      if (signOutError)
-        throw new Error(
-          'Timed demo access could not be started or safely closed. Sign out manually.',
-        )
       throw new Error(
-        'Timed demo access requires browser storage. Enable it and try again.',
+        'Timed guest access requires session storage. Enable it and try again.',
       )
     }
-    setDemoExpiresAt(expiresAt)
+    setGuestExpiresAt(expiresAt)
+    setGuestSecondsRemaining(secondsRemaining(expiresAt))
+    setGuestSessionEnded(false)
+    setGuestSessionError('')
+    try {
+      const { error } = await getSupabase().auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (error) throw error
+    } catch (error) {
+      clearStoredGuestExpiry()
+      setGuestExpiresAt(null)
+      setGuestSecondsRemaining(0)
+      throw error
+    }
+  }
+
+  function clearGuestSession() {
+    clearStoredGuestExpiry()
+    setGuestExpiresAt(null)
+    setGuestSecondsRemaining(0)
+    setGuestSessionEnded(false)
+    setGuestSessionError('')
   }
 
   async function signOut() {
     const { error } = await getSupabase().auth.signOut({ scope: 'local' })
     if (error) throw error
-    clearStoredDemoExpiry()
-    setDemoExpiresAt(null)
-    setDemoSessionEnded(false)
-    setDemoSessionError('')
+    clearGuestSession()
     queryClient.clear()
     setSession(null)
   }
@@ -171,9 +205,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         loading,
         signOut,
-        signInDemo,
-        demoSessionEnded,
-        demoSessionError,
+        signInGuest,
+        clearGuestSession,
+        isGuestSession: Boolean(session && guestExpiresAt !== null),
+        guestSessionEnded,
+        guestSessionError,
+        guestSecondsRemaining,
       }}
     >
       {children}
